@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from sqlalchemy import and_, or_, select, update
 
-from src.business.algorithm import analyze
+from src.business.judgement.registry import run_judgement
 from src.business.profile import PROFILE
 from src.config.settings import ARTIFACTS, Session
 from src.constants.workflow import Stage
@@ -43,7 +43,7 @@ def claim():
         run.started_at = utcnow()
         run.attempts += 1
         dataset = db.get(Dataset, run.dataset_id)
-        return run.id, run.lease, run.parameter, dataset.rows
+        return run.id, run.lease, run.parameter, dataset.rows, run.judgement_version
 
 
 def verify_result(result):
@@ -62,16 +62,19 @@ def verify_result(result):
 
 
 def execute(job):
-    run_id, lease, parameter, rows = job
+    run_id, lease, parameter, rows, judgement_version = job
     artifact = None
     result = None
     error = None
     try:
-        result = verify_result(analyze(rows, parameter))
+        result = verify_result(run_judgement(judgement_version, rows, parameter))
         artifact = f"{run_id}-{lease}.csv"
         path = ARTIFACTS / artifact
+        ARTIFACTS.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
-        temporary.write_text("\ufeff" + render_csv(result["rows"], result_keys(), protect=True), encoding="utf-8")
+        csv_keys = result_keys() + ["judgement_version"]
+        csv_rows = [{**row, "judgement_version": judgement_version} for row in result["rows"]]
+        temporary.write_text("\ufeff" + render_csv(csv_rows, csv_keys, protect=True), encoding="utf-8")
         temporary.replace(path)
     except ValueError as exc:
         error = str(exc)

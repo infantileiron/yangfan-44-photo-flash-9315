@@ -31,10 +31,11 @@ def signed_download(run_id):
             raise HTTPException(409, "复核员签发后才能下载交接单。")
         selected = set(review.samples)
         rows = [
-            {**row, "reviewer": review.reviewer, "review_note": review.note}
+            {**row, "reviewer": review.reviewer, "review_note": review.note,
+             "judgement_version": run.judgement_version}
             for row in run.result["rows"] if row["sample_id"] in selected
         ]
-        contents = render_csv(rows, result_keys() + ["reviewer", "review_note"], protect=True)
+        contents = render_csv(rows, result_keys() + ["judgement_version", "reviewer", "review_note"], protect=True)
         return Response(
             "\ufeff" + contents,
             media_type="text/csv",

@@ -12,8 +12,9 @@ from src.config.settings import SEED_DEMO, Session, engine, redis
 from src.middlewares.headers import add_headers
 from src.middlewares.throttle import login_limit
 from src.models.dataset import Dataset
-from src.routes import auth, workspace
+from src.routes import auth, judgement, workspace
 from src.routes.dependencies import current_account
+from src.services import judgement_state
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app):
     migrate(engine)
+    judgement_state.ensure_default_state()
     if SEED_DEMO:
         try:
             seed()
@@ -34,6 +36,7 @@ app.middleware("http")(login_limit)
 app.middleware("http")(add_headers)
 app.include_router(auth.router, prefix="/api")
 app.include_router(workspace.router, prefix="/api")
+app.include_router(judgement.router, prefix="/api")
 app.include_router(domain_router, prefix="/api", dependencies=[Depends(current_account)])
 
 

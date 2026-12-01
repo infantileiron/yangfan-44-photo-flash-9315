@@ -13,6 +13,8 @@ class Run(Base):
     dataset_id: Mapped[str] = mapped_column(ForeignKey("datasets.id"), index=True)
     label: Mapped[str] = mapped_column(String(100))
     parameter: Mapped[float]
+    # 提交瞬间快照的现用试闪判定版本；之后换版不影响本单出结果。
+    judgement_version: Mapped[str] = mapped_column(String(40), default="judge-v1", server_default="judge-v1")
     actor: Mapped[str] = mapped_column(String(160))
     status: Mapped[str] = mapped_column(String(20), default=Stage.QUEUED.value, index=True)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)

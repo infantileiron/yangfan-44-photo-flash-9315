@@ -23,3 +23,10 @@ def reviewer(account=Depends(current_account)):
     if account.role != Role.REVIEWER.value:
         raise HTTPException(403, "仅复核员可以签审交接。")
     return account
+
+
+def staff(account=Depends(current_account)):
+    """盲测登记、试跑与版本启用等换版操作允许分析员或复核员执行。"""
+    if account.role not in (Role.ANALYST.value, Role.REVIEWER.value):
+        raise HTTPException(403, "仅分析员或复核员可以执行版本换版操作。")
+    return account

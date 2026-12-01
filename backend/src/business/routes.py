@@ -17,4 +17,5 @@ def get_handoff(run_id: str):
             raise HTTPException(409, "实算完成后才能查询业务交接单。")
         review = lookup(db, run_id)
         approved = set(review.samples) if review and review.decision == Decision.APPROVE.value else set()
-        return {"run_id": run.id, **project_handoff(run.result, approved)}
+        return {"run_id": run.id, "judgement_version": run.judgement_version,
+                **project_handoff(run.result, approved)}

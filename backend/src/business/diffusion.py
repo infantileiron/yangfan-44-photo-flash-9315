@@ -6,17 +6,20 @@ NEIGHBORS = 9
 
 
 class HealthyGraph:
-    def __init__(self, reference):
-        self.scaler = RobustScaler().fit(reference)
+    def __init__(self, reference, neighbors=NEIGHBORS, bandwidth_factor=1.0,
+                 scaler_quantiles=(25, 75)):
+        self.neighbors = int(neighbors)
+        self.bandwidth_factor = float(bandwidth_factor)
+        self.scaler = RobustScaler(quantile_range=tuple(scaler_quantiles)).fit(reference)
         self.reference = self.scaler.transform(reference)
         distances = cdist(self.reference, self.reference, metric="sqeuclidean")
         np.fill_diagonal(distances, np.inf)
-        indices = np.argsort(distances, axis=1, kind="stable")[:, :NEIGHBORS]
+        indices = np.argsort(distances, axis=1, kind="stable")[:, : self.neighbors]
         edge_distance = np.take_along_axis(distances, indices, axis=1)
         positive = edge_distance[edge_distance > 0]
         if not positive.size:
             raise ValueError("参考图缺少变化，无法估计近邻带宽。")
-        self.bandwidth = float(np.median(positive))
+        self.bandwidth = float(np.median(positive)) * self.bandwidth_factor
         weights = np.zeros_like(distances)
         np.put_along_axis(weights, indices, np.exp(-edge_distance / (2 * self.bandwidth)), axis=1)
         weights = np.maximum(weights, weights.T)
